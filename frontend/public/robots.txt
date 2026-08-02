@@ -1,0 +1,4 @@
+# StylePrompt AI — robots.txt
+User-agent: *
+Allow: /
+Sitemap: https://styleprompt.ai/sitemap.xml

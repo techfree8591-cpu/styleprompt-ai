@@ -1,0 +1,29 @@
+# Env & secrets
+.env
+.env.local
+.env.*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Local dev-mode data (backend/.local-data)
+.local-data/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local server logs
+*.log
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
