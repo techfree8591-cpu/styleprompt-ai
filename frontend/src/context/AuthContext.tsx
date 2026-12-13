@@ -48,18 +48,19 @@ const NOT_CONFIGURED_MESSAGE =
  * Map common Supabase auth errors to friendly, human-readable messages
  * instead of surfacing raw API errors.
  */
-function friendlyAuthError(message: string | null | undefined): string | undefined {
+export function friendlyAuthError(message: string | null | undefined): string | undefined {
   if (!message) return undefined;
   const m = message.toLowerCase();
+  if (m.includes("only request this after") || m.includes("429") || m.includes("rate limit") || m.includes("too many requests")) {
+    return "For security purposes, please wait about 60 seconds before trying again. If you already created an account, switch to Sign in below.";
+  }
   if (m.includes("invalid login credentials")) return "Incorrect email or password. Please try again.";
   if (m.includes("email not confirmed"))
     return "Please confirm your email first — check your inbox for the verification link.";
-  if (m.includes("user already registered"))
-    return "An account with this email already exists. Try signing in instead.";
+  if (m.includes("user already registered") || m.includes("already exists") || m.includes("already been registered"))
+    return "An account with this email already exists. Switch to Sign in below — no need to sign up again.";
   if (m.includes("password should be at least"))
     return "Password must be at least 6 characters long.";
-  if (m.includes("rate limit"))
-    return "Too many attempts. Please wait a moment and try again.";
   if (m.includes("email address is invalid")) return "That email address doesn't look valid.";
   if (m.includes("provider is not enabled"))
     return "Google sign-in isn't enabled on this project yet. Try email instead.";
@@ -197,6 +198,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // verified. In dev, verification is disabled so a missing session just
       // means the user signs in normally (they were auto-confirmed).
       if (REQUIRE_EMAIL_VERIFICATION) return { needsEmailVerification: !data.session };
+      // Confirm-email OFF: signUp returns an immediate session and the user
+      // is routed straight into the app by AuthPage's user check.
+      if (!data.session) return { error: "Sign-up did not create a session. Try signing in instead." };
       return {};
     } catch (err) {
       return { error: friendlyAuthError(err instanceof Error ? err.message : undefined) ?? "Registration failed." };

@@ -76,6 +76,7 @@ export function AuthPage() {
   };
 
   const submit = () => {
+    if (submitting) return; // prevent double-submit (Supabase cooldown)
     if (mode === "forgot") {
       if (!email) return setError("Please enter your email.");
       void run(() => resetPasswordForEmail(email), () =>
@@ -191,6 +192,18 @@ export function AuthPage() {
             {error && (
               <div className="mt-4 rounded-xl border border-rose-400/30 bg-rose-950/60 px-4 py-3 text-sm text-rose-200">
                 {error}
+                {mode === "signup" && /already exists|already registered/i.test(error) && (
+                  <button
+                    type="button"
+                    className="ml-2 font-semibold text-rose-100 underline-offset-2 hover:underline"
+                    onClick={() => {
+                      setError(null);
+                      setMode("signin");
+                    }}
+                  >
+                    Switch to Sign in
+                  </button>
+                )}
               </div>
             )}
             {notice && (
