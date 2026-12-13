@@ -227,14 +227,19 @@ class SupabaseStore:
             )
 
     def _favorite_ids(self, user_id: str) -> set[str]:
-        rows = (
-            self._client.table("saved_styles")
-            .select("analysis_id")
-            .eq("user_id", user_id)
-            .eq("favorite", True)
-            .execute()
-            .data
-        )
+        try:
+            rows = (
+                self._client.table("saved_styles")
+                .select("analysis_id")
+                .eq("user_id", user_id)
+                .eq("favorite", True)
+                .execute()
+                .data
+            )
+        except Exception:
+            # Table may not exist on partially-provisioned projects — degrade.
+            logger.warning("saved_styles lookup failed; treating as no favorites", exc_info=True)
+            return set()
         return {r["analysis_id"] for r in rows}
 
     # ---------------- comparisons ----------------
@@ -459,14 +464,19 @@ class SupabaseStore:
     # ---------------- subscriptions / limits ----------------
 
     def get_plan(self, user_id: str) -> str:
-        rows = (
-            self._client.table("subscriptions")
-            .select("plan,status")
-            .eq("user_id", user_id)
-            .limit(1)
-            .execute()
-            .data
-        )
+        try:
+            rows = (
+                self._client.table("subscriptions")
+                .select("plan,status")
+                .eq("user_id", user_id)
+                .limit(1)
+                .execute()
+                .data
+            )
+        except Exception:
+            # subscriptions table may not exist yet — everyone is free until provisioned.
+            logger.warning("subscriptions lookup failed; treating user as free", exc_info=True)
+            return "free"
         if rows and rows[0]["status"] == "active":
             return "pro" if rows[0]["plan"] == "pro" else "free"
         return "free"
