@@ -88,6 +88,33 @@ def test_health_reports_auth_readiness_without_secrets(client) -> None:
     assert body["status"] == "ok"
 
 
+def test_es256_token_verified_via_jwks(monkeypatch) -> None:
+    """New Supabase projects sign with ES256; verify via JWKS public key."""
+    import jwt as pyjwt
+    from cryptography.hazmat.primitives.asymmetric import ec
+
+    from app.core import security
+
+    private_key = ec.generate_private_key(ec.SECP256R1())
+    public_key = private_key.public_key()
+
+    class _FakeJwksClient:
+        def get_signing_key_from_jwt(self, token):
+            return public_key
+
+    monkeypatch.setattr(security, "_jwks_client", lambda url: _FakeJwksClient())
+    token = pyjwt.encode(
+        {"sub": "user-es256", "exp": 4102444800},
+        private_key,
+        algorithm="ES256",
+        headers={"kid": "test-key"},
+    )
+    assert (
+        security.verify_supabase_token(f"Bearer {token}", "", "https://proj.supabase.co")
+        == "user-es256"
+    )
+
+
 def test_missing_jwt_secret_raises_503() -> None:
     with pytest.raises(HTTPException) as exc:
         verify_supabase_token(f"Bearer {make_token()}", "")

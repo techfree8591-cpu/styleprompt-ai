@@ -26,7 +26,7 @@ def get_current_user(
     (local dev mode) any Bearer token is accepted and mapped to a stable
     local user id.
     """
-    if not settings.supabase_jwt_secret:
+    if not settings.supabase_jwt_secret and not settings.supabase_url:
         user_id = _dev_user_id(authorization)
         logger.info(
             "auth.ok",
@@ -34,7 +34,9 @@ def get_current_user(
         )
         return user_id
     try:
-        user_id = verify_supabase_token(authorization or "", settings.supabase_jwt_secret)
+        user_id = verify_supabase_token(
+            authorization or "", settings.supabase_jwt_secret, settings.supabase_url
+        )
     except HTTPException as exc:
         logger.warning(
             "auth.failed",
