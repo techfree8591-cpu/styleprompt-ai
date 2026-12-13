@@ -13,9 +13,16 @@ from app.models.schemas import (
     LimitsResponse,
     RenameRequest,
 )
+from app.services.image_gen import generations_used
 from app.services.store import Store
 
 router = APIRouter(prefix="/api", tags=["history"])
+
+
+def _split_dna(row: dict) -> tuple[dict, dict | None]:
+    """model_prompts is stored inside style_dna JSONB; split it back out."""
+    dna = dict(row.get("style_dna") or {})
+    return dna, dna.pop("model_prompts", None)
 
 
 def _row_to_history_item(row: dict) -> HistoryItem:
@@ -53,6 +60,7 @@ def get_analysis(
     row = store.get_analysis(user_id, analysis_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Analysis not found.")
+    dna, model_prompts = _split_dna(row)
     return AnalyzeResponse(
         id=row["id"],
         image_url=store.signed_url(row["image_path"]),
@@ -60,7 +68,8 @@ def get_analysis(
         style_name=row["style_name"],
         style_category=row.get("style_category", "Other"),
         style_summary=row.get("style_summary", ""),
-        style_dna=row.get("style_dna", {}),
+        style_dna=dna,
+        model_prompts=model_prompts,
         generated_prompt=row.get("generated_prompt", ""),
         negative_prompt=row.get("negative_prompt", ""),
         favorite=bool(row.get("favorite", False)),
@@ -114,6 +123,7 @@ def duplicate_analysis(
     row = store.duplicate_analysis(user_id, analysis_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Analysis not found.")
+    dna, model_prompts = _split_dna(row)
     return AnalyzeResponse(
         id=row["id"],
         image_url=store.signed_url(row["image_path"]),
@@ -121,7 +131,8 @@ def duplicate_analysis(
         style_name=row["style_name"],
         style_category=row.get("style_category", "Other"),
         style_summary=row.get("style_summary", ""),
-        style_dna=row.get("style_dna", {}),
+        style_dna=dna,
+        model_prompts=model_prompts,
         generated_prompt=row.get("generated_prompt", ""),
         negative_prompt=row.get("negative_prompt", ""),
         favorite=False,
@@ -138,10 +149,13 @@ def import_analyses(
     """Import guest-session analyses into an account (metadata only, no images)."""
     if not body.items:
         return ImportResponse(imported=0)
-    imported = store.import_analyses(
-        user_id,
-        [item.model_dump(exclude_none=True) for item in body.items],
-    )
+    items = []
+    for item in body.items:
+        data = item.model_dump(exclude_none=True)
+        if data.get("model_prompts"):
+            data.setdefault("style_dna", {})["model_prompts"] = data.pop("model_prompts")
+        items.append(data)
+    imported = store.import_analyses(user_id, items)
     return ImportResponse(imported=imported)
 
 
@@ -152,12 +166,19 @@ def get_limits(
     settings: Settings = Depends(get_settings),
 ) -> LimitsResponse:
     plan = store.get_plan(user_id)
+    gen_used = generations_used(user_id)
+    gen_limit = 0 if settings.dev_unlimited else settings.free_daily_generations
     if plan == "pro":
-        return LimitsResponse(plan="pro", daily_limit=0, used_today=0, unlimited=True)
+        return LimitsResponse(
+            plan="pro", daily_limit=0, used_today=0, unlimited=True,
+            generations_used=gen_used, generations_limit=0,
+        )
     used = store.count_analyses_today(user_id)
     return LimitsResponse(
         plan="free",
         daily_limit=settings.daily_free_limit,
         used_today=used,
         unlimited=False,
+        generations_used=gen_used,
+        generations_limit=gen_limit,
     )

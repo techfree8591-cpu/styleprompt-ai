@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import analyze, collections, compare, health, history, profile
+from app.api.routes import analyze, campaign, collections, compare, generate, health, history, profile
 from app.core.config import get_settings
 from app.core.logging import setup_logging
 
@@ -47,6 +47,8 @@ app.include_router(history.router)
 app.include_router(compare.router)
 app.include_router(profile.router)
 app.include_router(collections.router)
+app.include_router(campaign.router)
+app.include_router(generate.router)
 
 
 @app.get("/", include_in_schema=False)

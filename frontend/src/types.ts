@@ -13,6 +13,13 @@ export interface StyleDna {
   design_language: string;
 }
 
+export interface ModelPrompts {
+  midjourney: string;
+  flux: string;
+  ideogram: string;
+  gpt_image: string;
+}
+
 export interface StyleAnalysis {
   id?: string;
   image_url?: string | null;
@@ -26,6 +33,22 @@ export interface StyleAnalysis {
   style_dna: StyleDna;
   generated_prompt: string;
   negative_prompt: string;
+  /** Absent on analyses saved before model-specific prompts existed. */
+  model_prompts?: ModelPrompts | null;
+}
+
+export type CampaignTargetModel = "universal" | "midjourney" | "flux" | "ideogram" | "gpt_image";
+
+export interface CampaignAssetPrompt {
+  subject: string;
+  prompt: string;
+  negative_prompt: string;
+}
+
+export interface BatchCampaignResponse {
+  style_name: string;
+  target_model: string;
+  assets: CampaignAssetPrompt[];
 }
 
 export interface HistoryItem {
@@ -44,6 +67,16 @@ export interface Limits {
   daily_limit: number;
   used_today: number;
   unlimited: boolean;
+  generations_used?: number;
+  generations_limit?: number;
+}
+
+export interface GenerateImageResponse {
+  image_base64: string;
+  mime_type: string;
+  aspect_ratio: string;
+  applied_prompt: string;
+  generations_remaining: number;
 }
 
 export interface HealthStatus {

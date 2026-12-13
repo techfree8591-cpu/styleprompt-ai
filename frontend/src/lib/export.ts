@@ -40,6 +40,16 @@ export function analysisToTxt(a: StyleAnalysis): string {
     "",
     "NEGATIVE PROMPT",
     a.negative_prompt,
+    ...(a.model_prompts
+      ? [
+          "",
+          "MODEL PROMPTS",
+          `Midjourney:\n${a.model_prompts.midjourney}`,
+          `FLUX:\n${a.model_prompts.flux}`,
+          `Ideogram:\n${a.model_prompts.ideogram}`,
+          `GPT / Gemini:\n${a.model_prompts.gpt_image}`,
+        ]
+      : []),
     "",
   ].join("\n");
 }
@@ -81,6 +91,17 @@ export function analysisToMarkdown(a: StyleAnalysis): string {
     "```",
     a.negative_prompt,
     "```",
+    ...(a.model_prompts
+      ? [
+          "",
+          "## Model Prompts",
+          "",
+          `### Midjourney\n\n${a.model_prompts.midjourney}`,
+          `### FLUX\n\n${a.model_prompts.flux}`,
+          `### Ideogram\n\n${a.model_prompts.ideogram}`,
+          `### GPT / Gemini\n\n${a.model_prompts.gpt_image}`,
+        ]
+      : []),
     "",
   ].join("\n");
 }

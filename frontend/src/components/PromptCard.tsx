@@ -1,23 +1,48 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Check, Clipboard, Quote } from "lucide-react";
 import { cn } from "../lib/utils";
 import { useToast } from "../context/ToastContext";
+import type { ModelPrompts } from "../types";
 
 interface PromptCardProps {
   title: string;
   subtitle?: string;
   text: string;
+  /** Model-specific variants; tabs render only for non-empty entries. */
+  modelPrompts?: ModelPrompts | null;
   accent?: "brand" | "rose";
   className?: string;
 }
 
-export function PromptCard({ title, subtitle, text, accent = "brand", className }: PromptCardProps) {
+const MODEL_TABS: Array<{ key: keyof ModelPrompts; label: string }> = [
+  { key: "midjourney", label: "Midjourney" },
+  { key: "flux", label: "FLUX" },
+  { key: "ideogram", label: "Ideogram" },
+  { key: "gpt_image", label: "GPT / Gemini" },
+];
+
+export function PromptCard({ title, subtitle, text, modelPrompts, accent = "brand", className }: PromptCardProps) {
   const [copied, setCopied] = useState(false);
+  const [tab, setTab] = useState(0);
   const { toast } = useToast();
+
+  useEffect(() => setTab(0), [text]);
+
+  const tabs = useMemo(
+    () => [
+      { label: "Universal", value: text },
+      ...MODEL_TABS.filter((t) => modelPrompts?.[t.key]?.trim()).map((t) => ({
+        label: t.label,
+        value: modelPrompts![t.key],
+      })),
+    ],
+    [text, modelPrompts],
+  );
+  const active = tabs[Math.min(tab, tabs.length - 1)];
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(active.value);
       setCopied(true);
       toast("Prompt copied.");
       setTimeout(() => setCopied(false), 1800);
@@ -56,8 +81,28 @@ export function PromptCard({ title, subtitle, text, accent = "brand", className 
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
+      {tabs.length > 1 && (
+        <div className="flex flex-wrap gap-1.5 border-b border-white/10 px-4 py-2.5" role="group" aria-label="Prompt model">
+          {tabs.map((t, i) => (
+            <button
+              key={t.label}
+              type="button"
+              aria-pressed={active.label === t.label}
+              onClick={() => setTab(i)}
+              className={cn(
+                "min-h-9 rounded-full px-3.5 text-xs font-semibold transition-all active:scale-95",
+                active.label === t.label
+                  ? "bg-brand-500/25 text-brand-200"
+                  : "bg-white/5 text-zinc-400 hover:bg-white/10 hover:text-zinc-200",
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
       <pre className="max-h-64 overflow-auto whitespace-pre-wrap px-4 py-3 font-mono text-[13px] leading-relaxed text-zinc-300">
-        {text}
+        {active.value}
       </pre>
     </div>
   );

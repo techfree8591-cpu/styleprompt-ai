@@ -49,7 +49,17 @@ Field guidance:
   this task inside the prompt.
 - negative_prompt: a comma-separated list of things to avoid (e.g. "low
   quality, blurry, watermark, distorted face, extra fingers, oversaturated
-  colors, text artifacts")."""
+  colors, text artifacts").
+- model_prompts: the same style recipe tailored per image model, each a
+  complete copy-paste-ready prompt using the same generic-subject language:
+  - midjourney: concise comma-separated weighted keywords, lighting and
+    camera/lens tags, ending with "--v 6.1 --style raw". No filler sentences.
+  - flux: rich natural-language prose emphasizing lighting physics, focal
+    length, material textures, and color palette.
+  - ideogram: layout-first prompt emphasizing typography style, text
+    placement, graphic-design hierarchy, and poster/print composition.
+  - gpt_image: clear structured scene-and-aesthetic directive for
+    OpenAI/Gemini multimodal image generators."""
 
 # Strict JSON schema for OpenAI's structured outputs (OpenAI requires
 # `additionalProperties: false` for strict mode). Gemini instead receives the
@@ -142,6 +152,17 @@ STYLE_ANALYSIS_JSON_SCHEMA = {
         },
         "generated_prompt": {"type": "string", "description": "Copy-paste-ready generation prompt"},
         "negative_prompt": {"type": "string", "description": "Comma-separated things to avoid"},
+        "model_prompts": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                "midjourney": {"type": "string", "description": "Keywords + --v 6.1 --style raw"},
+                "flux": {"type": "string", "description": "Rich natural-language prose prompt"},
+                "ideogram": {"type": "string", "description": "Layout/typography-first prompt"},
+                "gpt_image": {"type": "string", "description": "Structured directive for GPT/Gemini image models"},
+            },
+            "required": ["midjourney", "flux", "ideogram", "gpt_image"],
+        },
     },
     "required": [
         "style_name",
@@ -151,5 +172,6 @@ STYLE_ANALYSIS_JSON_SCHEMA = {
         "style_dna",
         "generated_prompt",
         "negative_prompt",
+        "model_prompts",
     ],
 }

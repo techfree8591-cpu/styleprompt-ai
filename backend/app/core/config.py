@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     # --- AI provider (server-only) ---
     gemini_api_key: str = ""
     gemini_model: str = "gemini-2.5-flash"
+    gemini_image_model: str = "gemini-2.5-flash-image"
+    free_daily_generations: int = 2
+    dev_unlimited: bool = False
     openai_api_key: str = ""
     openai_model: str = "gpt-4o"
 

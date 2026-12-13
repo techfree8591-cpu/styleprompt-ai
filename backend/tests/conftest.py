@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.core.config import Settings
-from app.models.schemas import ComparisonResult, DimensionComparison, StyleAnalysis, StyleDna
+from app.models.schemas import ComparisonResult, DimensionComparison, ModelPrompts, StyleAnalysis, StyleDna
 from app.providers.base import VisionProvider
 
 TEST_JWT_SECRET = "test-secret-that-is-long-enough-for-jwt"
@@ -106,6 +106,12 @@ SAMPLE_ANALYSIS = StyleAnalysis(
     ),
     negative_prompt=(
         "low quality, blurry, watermark, distorted face, extra fingers, oversaturated colors"
+    ),
+    model_prompts=ModelPrompts(
+        midjourney="neon portrait, cyan rim light --v 6.1 --style raw",
+        flux="A subject lit by cyan rim light and magenta neon...",
+        ideogram="Centered poster layout, bold sans-serif headline...",
+        gpt_image="Create a portrait with cyan rim light and magenta neon...",
     ),
 )
 

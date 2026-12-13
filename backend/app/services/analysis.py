@@ -8,6 +8,7 @@ from app.models.schemas import (
     CompareResponse,
     DimensionComparison,
     LimitsResponse,
+    ModelPrompts,
     StyleAnalysis,
 )
 from app.providers.base import VisionProvider
@@ -49,10 +50,16 @@ class AnalysisService:
     async def analyze(
         self, *, user_id: str, image_bytes: bytes, mime_type: str, extension: str
     ) -> AnalyzeResponse:
-        analysis = await self.provider.analyze_style(image_bytes, mime_type)
+        analysis = _fill_model_prompts(await self.provider.analyze_style(image_bytes, mime_type))
 
         image_path = self.store.upload_image(user_id, image_bytes, mime_type, extension)
         image_url = self.store.signed_url(image_path)
+
+        # No DB migration: model_prompts rides inside the style_dna JSONB and
+        # is split back out to the top level when a row is read (history.py).
+        dna = analysis.style_dna.model_dump()
+        if analysis.model_prompts:
+            dna["model_prompts"] = analysis.model_prompts.model_dump()
 
         row = self.store.insert_analysis(
             user_id=user_id,
@@ -60,7 +67,7 @@ class AnalysisService:
             style_name=analysis.style_name,
             style_summary=analysis.style_summary,
             style_category=analysis.style_category,
-            style_dna=analysis.style_dna.model_dump(),
+            style_dna=dna,
             generated_prompt=analysis.generated_prompt,
             negative_prompt=analysis.negative_prompt,
             ai_provider=self.provider.name,
@@ -189,7 +196,9 @@ class AnalysisService:
         if saved_row is None:
             raise SavedStyleNotFoundError("Saved style not found.")
 
-        saved_analysis = StyleAnalysis.model_validate(saved_row)
+        saved_analysis = StyleAnalysis.model_validate(
+            {**saved_row, "model_prompts": (saved_row.get("style_dna") or {}).get("model_prompts")}
+        )
 
         # Analyze ONLY the new image via the normal pipeline (persisted, quota).
         result_b = await self.analyze(
@@ -323,6 +332,19 @@ class AnalysisService:
                 f"Daily free limit reached ({limits.daily_limit} analyses). "
                 "Upgrade to Pro for unlimited."
             )
+
+
+def _fill_model_prompts(analysis: StyleAnalysis) -> StyleAnalysis:
+    """Fill any model_prompts the provider omitted from generated_prompt."""
+    mp = analysis.model_prompts or ModelPrompts()
+    base = analysis.generated_prompt
+    filled = ModelPrompts(
+        midjourney=mp.midjourney or (f"{base} --v 6.1 --style raw" if base else ""),
+        flux=mp.flux or base,
+        ideogram=mp.ideogram or base,
+        gpt_image=mp.gpt_image or base,
+    )
+    return analysis.model_copy(update={"model_prompts": filled})
 
 
 def _render_dna(dna: dict, key: str) -> str:

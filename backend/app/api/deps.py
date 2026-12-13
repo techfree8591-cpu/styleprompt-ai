@@ -8,6 +8,7 @@ from app.core.config import Settings, get_settings
 from app.core.security import verify_supabase_token
 from app.providers.base import VisionError, VisionProvider
 from app.providers.factory import create_vision_provider
+from app.services.image_gen import GeminiImageGenProvider, ImageGenProvider
 from app.services.store import Store, create_store
 
 logger = logging.getLogger(__name__)
@@ -64,6 +65,13 @@ def _dev_user_id(authorization: str | None) -> str:
 def get_provider(settings: Settings = Depends(get_settings)) -> VisionProvider:
     try:
         return create_vision_provider(settings)
+    except VisionError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+def get_image_provider(settings: Settings = Depends(get_settings)) -> ImageGenProvider:
+    try:
+        return GeminiImageGenProvider(settings.gemini_api_key, settings.gemini_image_model)
     except VisionError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 

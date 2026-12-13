@@ -21,6 +21,31 @@ def test_analyze_returns_full_contract(client) -> None:
     assert body["style_dna"]["mood"] == ["dark", "neon", "futuristic"]
     assert body["generated_prompt"]
     assert body["negative_prompt"]
+    mp = body["model_prompts"]
+    assert mp["midjourney"].endswith("--v 6.1 --style raw")
+    assert mp["flux"] and mp["ideogram"] and mp["gpt_image"]
+
+
+def test_analyze_fills_missing_model_prompts(client, fake_provider) -> None:
+    fake_provider._analysis = fake_provider._analysis.model_copy(update={"model_prompts": None})
+    resp = client.post("/api/analyze", files={"file": ("ref.png", png_bytes(), "image/png")}, headers=_headers())
+    assert resp.status_code == 201, resp.text
+    mp = resp.json()["model_prompts"]
+    assert mp["flux"] == resp.json()["generated_prompt"]
+    assert mp["midjourney"].endswith("--v 6.1 --style raw")
+
+
+def test_get_saved_analysis_hydrates_model_prompts(client, fake_store) -> None:
+    row = fake_store.insert_analysis(
+        user_id="user-123", image_path="user-123/x.png", style_name="Saved",
+        style_summary="s", style_dna={"color_palette": [], "model_prompts": {"midjourney": "mj --v 6.1 --style raw"}},
+        generated_prompt="g", negative_prompt="", ai_provider="gemini",
+    )
+    resp = client.get(f"/api/analyses/{row['id']}", headers=_headers())
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["model_prompts"]["midjourney"].startswith("mj")
+    assert "model_prompts" not in body["style_dna"]
 
 
 def test_analyze_requires_auth(client) -> None:

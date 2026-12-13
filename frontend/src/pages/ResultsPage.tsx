@@ -18,6 +18,10 @@ import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { PromptCard } from "../components/PromptCard";
+import { BatchCampaignCard } from "../components/BatchCampaignCard";
+import { ImageGeneratorCard } from "../components/ImageGeneratorCard";
+import { StyleTunerCard } from "../components/StyleTunerCard";
+import type { TunedPromptSet } from "../lib/styleRemix";
 import { StyleDnaCard } from "../components/StyleDnaCard";
 import { ResultsSkeleton } from "../components/ui/Skeleton";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -38,7 +42,10 @@ export function ResultsPage() {
   const { session } = useAuth();
   const { toast } = useToast();
   const { t } = useI18n();
-  const { get } = useLocalHistory();
+  const { get, items } = useLocalHistory();
+  const [tuned, setTuned] = useState<TunedPromptSet | null>(null);
+
+  useEffect(() => setTuned(null), [id]);
 
   const [analysis, setAnalysis] = useState<StyleAnalysis | null>(
     (location.state as { analysis?: StyleAnalysis } | null)?.analysis ?? get(id) ?? null,
@@ -96,14 +103,14 @@ export function ResultsPage() {
   const onCopy = useCallback(async () => {
     if (!analysis) return;
     try {
-      await navigator.clipboard.writeText(analysis.generated_prompt);
+      await navigator.clipboard.writeText(tuned?.universal ?? analysis.generated_prompt);
       setCopied(true);
       toast(t("results.promptCopied"));
       setTimeout(() => setCopied(false), 1800);
     } catch {
       toast(t("results.couldNotCopy"), "error");
     }
-  }, [analysis, toast]);
+  }, [analysis, tuned, toast]);
 
   const onDuplicate = useCallback(async () => {
     if (!session || !id) return;
@@ -171,6 +178,9 @@ export function ResultsPage() {
   }
 
   const confidence = Math.round(analysis.confidence_score * 100);
+  const tunedAnalysis: StyleAnalysis = tuned
+    ? { ...analysis, generated_prompt: tuned.universal, model_prompts: tuned.modelPrompts }
+    : analysis;
 
   return (
     <div className="animate-fade-up mx-auto max-w-5xl">
@@ -265,11 +275,22 @@ export function ResultsPage() {
             <StyleDnaCard dna={analysis.style_dna} />
           </Card>
 
+          <StyleTunerCard
+            analysis={analysis}
+            savedStyles={items.filter((i) => i.id !== analysis.id)}
+            onChange={setTuned}
+          />
+
           <PromptCard
             title={t("results.generationPrompt")}
-            subtitle={t("results.generationPromptSubtitle")}
-            text={analysis.generated_prompt}
+            subtitle={tuned ? "Tuned / Remixed" : t("results.generationPromptSubtitle")}
+            text={tunedAnalysis.generated_prompt}
+            modelPrompts={tunedAnalysis.model_prompts}
           />
+
+          <BatchCampaignCard analysis={tunedAnalysis} />
+
+          <ImageGeneratorCard analysis={tunedAnalysis} token={session?.access_token} />
 
           {analysis.negative_prompt && (
             <PromptCard
@@ -312,7 +333,7 @@ export function ResultsPage() {
                 <button
                   key={format}
                   type="button"
-                  onClick={() => exportAnalysis(analysis, format as ExportFormat)}
+                  onClick={() => exportAnalysis(tunedAnalysis, format as ExportFormat)}
                   className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-zinc-300 transition hover:bg-white/10 hover:text-white"
                 >
                   <Icon className="size-3.5" /> {label}

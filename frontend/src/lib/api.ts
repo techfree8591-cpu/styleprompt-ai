@@ -1,5 +1,8 @@
 import { logEvent } from "./logger";
 import type {
+  BatchCampaignResponse,
+  GenerateImageResponse,
+  CampaignTargetModel,
   Collection,
   ComparisonHistoryItem,
   HealthStatus,
@@ -481,6 +484,54 @@ export async function deleteComparison(token: string, id: string): Promise<void>
   if (!res.ok) return parseError(res);
 }
 
+/** Deterministic batch campaign prompts for a locked style (no quota cost). */
+export async function generateBatchCampaign(
+  payload: {
+    style_name: string;
+    style_dna: Record<string, unknown>;
+    base_prompt: string;
+    negative_prompt?: string;
+    model_prompts?: StyleAnalysis["model_prompts"];
+    subjects: string[];
+    target_model: CampaignTargetModel;
+  },
+  token?: string,
+): Promise<BatchCampaignResponse> {
+  const res = await fetch("/api/campaign/batch", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) return parseError(res);
+  return res.json();
+}
+
+// ponytail: single-flight guard — second click reuses the in-flight promise.
+let generateInFlight: Promise<GenerateImageResponse> | null = null;
+
+export function generateStyledImage(
+  formData: FormData,
+  token?: string,
+): Promise<GenerateImageResponse> {
+  if (generateInFlight) return generateInFlight;
+  generateInFlight = (async () => {
+    const res = await fetch("/api/generate", {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      body: formData,
+    });
+    if (!res.ok) return parseError(res);
+    return res.json();
+  })().finally(() => {
+    generateInFlight = null;
+  });
+  return generateInFlight;
+}
+
 /** Import cached guest-session analyses into the signed-in account. */
 export async function importAnalyses(
   token: string,
@@ -491,6 +542,7 @@ export async function importAnalyses(
     style_dna?: StyleAnalysis["style_dna"];
     generated_prompt?: string;
     negative_prompt?: string;
+    model_prompts?: StyleAnalysis["model_prompts"];
     ai_provider?: string;
   }>,
 ): Promise<number> {
