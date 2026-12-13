@@ -71,6 +71,14 @@ export interface Limits {
   generations_limit?: number;
 }
 
+export interface FeedbackPayload {
+  clarity_score: number;
+  favorite_feature: "model_prompts" | "style_tuner" | "batch_campaign" | "image_studio" | "style_dna";
+  confusion_or_bug?: string;
+  would_pay_pro: "yes" | "maybe" | "no";
+  contact_optional?: string;
+}
+
 export interface GenerateImageResponse {
   image_base64: string;
   mime_type: string;

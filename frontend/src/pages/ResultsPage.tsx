@@ -20,6 +20,7 @@ import { Button } from "../components/ui/Button";
 import { PromptCard } from "../components/PromptCard";
 import { BatchCampaignCard } from "../components/BatchCampaignCard";
 import { ImageGeneratorCard } from "../components/ImageGeneratorCard";
+import { FeedbackWidget } from "../components/FeedbackWidget";
 import { StyleTunerCard } from "../components/StyleTunerCard";
 import type { TunedPromptSet } from "../lib/styleRemix";
 import { StyleDnaCard } from "../components/StyleDnaCard";
@@ -342,6 +343,8 @@ export function ResultsPage() {
               <Download className="size-4 pr-1 text-zinc-500" />
             </div>
           </div>
+
+          <FeedbackWidget variant="banner" />
         </div>
       </div>
     </div>

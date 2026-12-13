@@ -532,6 +532,15 @@ export function generateStyledImage(
   return generateInFlight;
 }
 
+export async function submitFeedback(payload: import("../types").FeedbackPayload): Promise<void> {
+  const res = await fetch("/api/feedback", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) return parseError(res);
+}
+
 /** Import cached guest-session analyses into the signed-in account. */
 export async function importAnalyses(
   token: string,

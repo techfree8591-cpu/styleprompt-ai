@@ -186,6 +186,14 @@ class LimitsResponse(BaseModel):
     generations_limit: int = 2
 
 
+class FeedbackCreate(BaseModel):
+    clarity_score: int = Field(..., ge=1, le=5)
+    favorite_feature: Literal["model_prompts", "style_tuner", "batch_campaign", "image_studio", "style_dna"]
+    confusion_or_bug: str = Field(default="", max_length=1000)
+    would_pay_pro: Literal["yes", "maybe", "no"]
+    contact_optional: str = Field(default="", max_length=200)
+
+
 class GenerateImageResponse(BaseModel):
     image_base64: str
     mime_type: str = "image/png"

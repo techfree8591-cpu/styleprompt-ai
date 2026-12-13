@@ -13,6 +13,7 @@ import {
 import { cn, initials } from "../lib/utils";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
+import { FeedbackWidget } from "./FeedbackWidget";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n/I18nContext";
 
@@ -68,6 +69,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <span>{t(labelKey)}</span>
             </NavLink>
           ))}
+          <FeedbackWidget />
         </nav>
 
         <div className="border-t border-white/10 p-4">
