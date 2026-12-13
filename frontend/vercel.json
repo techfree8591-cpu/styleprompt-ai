@@ -9,7 +9,11 @@
       "destination": "https://styleprompt-ai.onrender.com/uploads/:path*"
     },
     {
-      "source": "/((?!api/|uploads/).*)",
+      "source": "/supabase/:path*",
+      "destination": "https://syjlpwwxfaiegddyesgv.supabase.co/:path*"
+    },
+    {
+      "source": "/((?!api/|uploads/|supabase/).*)",
       "destination": "/index.html"
     }
   ]

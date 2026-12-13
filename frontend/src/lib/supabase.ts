@@ -9,7 +9,7 @@ const rawAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
  * app think Supabase is configured — otherwise auth calls silently target a
  * dead domain and users see raw network errors.
  */
-function isRealSupabaseUrl(value: string | undefined): value is string {
+function isRealSupabaseUrl(value: string | undefined): boolean {
   if (!value) return false;
   const trimmed = value.trim();
   if (/YOUR-PROJECT|placeholder|example\.com/i.test(trimmed)) return false;
@@ -25,7 +25,31 @@ function isRealAnonKey(value: string | undefined): value is string {
   return trimmed.startsWith("eyJ") || trimmed.startsWith("sb_publishable_");
 }
 
-export const isSupabaseConfigured = isRealSupabaseUrl(rawUrl) && isRealAnonKey(rawAnonKey);
+/**
+ * In production, route Supabase calls through the same-origin Vercel proxy
+ * (`/supabase/*`) so networks blocking `*.supabase.co` at DNS level still work.
+ * Local dev keeps the direct project URL.
+ */
+export function resolveSupabaseUrl(
+  raw: string | undefined,
+  isProd: boolean,
+  origin: string,
+): string {
+  const trimmed = raw?.trim() ?? "";
+  if (!isProd) return isRealSupabaseUrl(raw) ? trimmed : "https://placeholder.supabase.co";
+  if (isRealSupabaseUrl(raw) || !trimmed) return `${origin}/supabase`;
+  return trimmed;
+}
+
+const resolvedUrl = resolveSupabaseUrl(
+  rawUrl,
+  import.meta.env.PROD,
+  typeof window !== "undefined" ? window.location.origin : "",
+);
+
+export const isSupabaseConfigured =
+  isRealAnonKey(rawAnonKey) &&
+  (isRealSupabaseUrl(rawUrl) || (import.meta.env.PROD && !(rawUrl?.trim() ?? "")));
 
 /**
  * Email-verification gate.
@@ -38,7 +62,7 @@ export const isSupabaseConfigured = isRealSupabaseUrl(rawUrl) && isRealAnonKey(r
 export const REQUIRE_EMAIL_VERIFICATION = import.meta.env.VITE_REQUIRE_EMAIL_VERIFICATION === "true";
 
 export const supabase = createClient(
-  isRealSupabaseUrl(rawUrl) ? rawUrl : "https://placeholder.supabase.co",
+  resolvedUrl,
   isRealAnonKey(rawAnonKey) ? rawAnonKey : "placeholder-anon-key",
   {
     auth: {
@@ -57,7 +81,7 @@ export const supabase = createClient(
 export async function fetchAuthSettings(): Promise<{ googleEnabled: boolean } | null> {
   if (!isSupabaseConfigured) return null;
   try {
-    const res = await fetch(`${rawUrl}/auth/v1/settings`, {
+    const res = await fetch(`${resolvedUrl}/auth/v1/settings`, {
       headers: { apikey: rawAnonKey as string },
     });
     if (!res.ok) return null;
