@@ -23,6 +23,7 @@ import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { GuestBanner } from "../components/GuestBanner";
 import { useAuth } from "../context/AuthContext";
 import { useI18n } from "../i18n/I18nContext";
 import { useLocalHistory } from "../hooks/useLocalHistory";
@@ -195,6 +196,7 @@ export function SettingsPage() {
 
   return (
     <div className="animate-fade-up mx-auto max-w-5xl">
+      <GuestBanner />
       <header className="mb-6">
         <h1 className="text-3xl font-extrabold tracking-tight">{t("settings.title")}</h1>
         <p className="mt-1 text-sm text-zinc-400">{t("settings.subtitle")}</p>

@@ -1,4 +1,5 @@
 import { logEvent } from "./logger";
+import { isSupabaseConfigured, supabase } from "./supabase";
 import type {
   BatchCampaignResponse,
   GenerateImageResponse,
@@ -30,6 +31,27 @@ function errorCode(res: Response): string | undefined {
   return res.headers.get("X-Error-Code") ?? undefined;
 }
 
+let authRecoveryTried = false;
+
+/** On 401: try one Supabase session refresh; if still unauthenticated, send
+ *  the user to Welcome with a clear message (handled there via sessionStorage). */
+async function handleUnauthorized(): Promise<void> {
+  if (authRecoveryTried || !isSupabaseConfigured) return;
+  if (window.location.pathname.startsWith("/auth")) return;
+  authRecoveryTried = true;
+  try {
+    const { data } = await supabase.auth.refreshSession();
+    if (data.session?.access_token) return; // refreshed — caller surfaces the error, next action uses new token
+  } catch {
+    /* fall through to redirect */
+  }
+  sessionStorage.setItem(
+    "styleprompt:auth-expired",
+    "Your session has expired. Please sign in again.",
+  );
+  window.location.assign("/auth");
+}
+
 async function parseError(res: Response): Promise<never> {
   let detail = `Request failed (${res.status})`;
   try {
@@ -38,6 +60,7 @@ async function parseError(res: Response): Promise<never> {
   } catch {
     /* keep fallback */
   }
+  if (res.status === 401) await handleUnauthorized();
   throw new ApiError(res.status, detail, errorCode(res));
 }
 

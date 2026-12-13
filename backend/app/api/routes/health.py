@@ -20,5 +20,6 @@ def health(settings: Settings = Depends(get_settings)) -> HealthResponse:
     return HealthResponse(
         ai_configured=settings.is_ai_configured,
         supabase_configured=settings.is_supabase_configured,
+        auth_configured=bool(settings.supabase_jwt_secret),
         active_provider=provider_name,
     )

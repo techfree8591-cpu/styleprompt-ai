@@ -283,4 +283,6 @@ class HealthResponse(BaseModel):
     status: Literal["ok"] = "ok"
     ai_configured: bool
     supabase_configured: bool
+    # JWT verification readiness, reported separately from storage config.
+    auth_configured: bool = False
     active_provider: str = ""

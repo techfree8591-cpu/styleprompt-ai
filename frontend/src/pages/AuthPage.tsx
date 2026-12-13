@@ -40,6 +40,11 @@ export function AuthPage() {
 
   useEffect(() => {
     document.title = "Welcome — StylePrompt AI";
+    const expired = sessionStorage.getItem("styleprompt:auth-expired");
+    if (expired) {
+      sessionStorage.removeItem("styleprompt:auth-expired");
+      setError(expired);
+    }
     if (window.location.hash.includes("type=recovery") || window.location.hash.includes("access_token")) {
       setMode("reset");
     }

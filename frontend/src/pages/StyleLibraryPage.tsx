@@ -20,6 +20,7 @@ import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { EmptyState } from "../components/ui/EmptyState";
 import { PageSkeleton } from "../components/ui/Skeleton";
+import { GuestBanner } from "../components/GuestBanner";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { useI18n } from "../i18n/I18nContext";
@@ -240,6 +241,7 @@ export function StyleLibraryPage({ favoritesOnly = false }: { favoritesOnly?: bo
 
   return (
     <div className="animate-fade-up mx-auto max-w-6xl">
+      <GuestBanner />
       <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight">{t("library.title")}</h1>

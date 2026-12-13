@@ -22,7 +22,7 @@
   --color-accent-600: #c026d3;
 
   --animate-toast-in: toast-in 0.25s cubic-bezier(0.21, 1.02, 0.73, 1);
-  --animate-fade-up: fade-up 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-fade-up: fade-up 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-fade-in: fade-in 0.3s ease-out both;
   --animate-scale-in: scale-in 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
   --animate-slide-right: slide-right 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
@@ -72,7 +72,7 @@
   @keyframes fade-up {
     from {
       opacity: 0;
-      transform: translateY(14px);
+      transform: translateY(6px);
     }
     to {
       opacity: 1;
@@ -118,8 +118,24 @@ html:not(.dark) {
 
 body {
   font-family: var(--font-sans);
+  background-color: #09090b;
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+/* Base type scale (utilities on individual elements still win) */
+h1 {
+  font-size: clamp(1.5rem, 4vw, 1.875rem);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+h2 {
+  font-size: clamp(1.125rem, 3vw, 1.25rem);
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 /* ---- Native select popups follow the app theme ---- */
